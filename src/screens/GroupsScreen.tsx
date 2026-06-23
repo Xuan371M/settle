@@ -6,6 +6,7 @@ import { netBalances } from '../logic/balances'
 import { formatAbsMoney } from '../logic/money'
 import { balanceSign } from '../logic/format'
 import GroupDetail from '../components/GroupDetail'
+import AdSlot from '../components/AdSlot'
 import {
   BALANCE_OWED,
   BALANCE_OWES,
@@ -27,6 +28,8 @@ import {
 export type GroupsScreenProps = {
   groups?: GroupsState
   currency?: CurrencyState
+  unlocked?: boolean
+  onRemoveAds?: () => void
 }
 
 function YourBalance({ amount, symbol }: { amount: number; symbol: string }) {
@@ -40,7 +43,7 @@ function YourBalance({ amount, symbol }: { amount: number; symbol: string }) {
   )
 }
 
-export default function GroupsScreen({ groups, currency }: GroupsScreenProps) {
+export default function GroupsScreen({ groups, currency, unlocked = false, onRemoveAds }: GroupsScreenProps) {
   const internalGroups = useGroups()
   const internalCurrency = useCurrency()
   const state = groups ?? internalGroups
@@ -220,6 +223,8 @@ export default function GroupsScreen({ groups, currency }: GroupsScreenProps) {
           })}
         </ul>
       )}
+
+      <AdSlot unlocked={unlocked} onRemoveAds={onRemoveAds} />
     </section>
   )
 }

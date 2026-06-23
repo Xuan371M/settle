@@ -4,6 +4,7 @@ import './App.css'
 import { APP_NAME, APP_TAGLINE, NAV_GROUPS, NAV_SETTINGS } from './copy'
 import GroupsScreen from './screens/GroupsScreen'
 import SettingsScreen from './screens/SettingsScreen'
+import { useUnlock } from './state/useUnlock'
 
 type Tab = 'groups' | 'settings'
 
@@ -14,6 +15,7 @@ const TABS: { id: Tab; label: string }[] = [
 
 export default function App() {
   const [tab, setTab] = useState<Tab>('groups')
+  const unlock = useUnlock()
 
   return (
     <div className="app">
@@ -23,8 +25,10 @@ export default function App() {
       </header>
 
       <main className="app-main">
-        {tab === 'groups' ? <GroupsScreen /> : null}
-        {tab === 'settings' ? <SettingsScreen /> : null}
+        {tab === 'groups' ? (
+          <GroupsScreen unlocked={unlock.unlocked} onRemoveAds={() => setTab('settings')} />
+        ) : null}
+        {tab === 'settings' ? <SettingsScreen unlock={unlock} /> : null}
       </main>
 
       <nav className="tab-bar">

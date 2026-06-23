@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useCurrency, type CurrencyState } from '../state/useCurrency'
+import { useUnlock, type UnlockState } from '../state/useUnlock'
 import { formatMoney } from '../logic/money'
 import {
   APP_VERSION,
@@ -13,18 +14,40 @@ import {
   SETTINGS_PLUS_BODY,
   SETTINGS_PLUS_BUTTON,
   SETTINGS_PLUS_TITLE,
+  SETTINGS_PLUS_UNAVAILABLE,
   SETTINGS_RESTORE_BUTTON,
   SETTINGS_TITLE,
 } from '../copy'
 
 export type SettingsScreenProps = {
   currency?: CurrencyState
+  unlock?: UnlockState
 }
 
-export default function SettingsScreen({ currency }: SettingsScreenProps) {
-  const internal = useCurrency()
-  const currencyState = currency ?? internal
-  const [plusActive, setPlusActive] = useState(false)
+export default function SettingsScreen({ currency, unlock }: SettingsScreenProps) {
+  const internalCurrency = useCurrency()
+  const internalUnlock = useUnlock()
+  const currencyState = currency ?? internalCurrency
+  const unlockState = unlock ?? internalUnlock
+  const [plusMessage, setPlusMessage] = useState('')
+
+  function handleUnlock() {
+    setPlusMessage('')
+    void unlockState.unlockPlus().then((result) => {
+      if (result !== 'granted') {
+        setPlusMessage(SETTINGS_PLUS_UNAVAILABLE)
+      }
+    })
+  }
+
+  function handleRestore() {
+    setPlusMessage('')
+    void unlockState.restorePurchase().then((result) => {
+      if (result !== 'granted') {
+        setPlusMessage(SETTINGS_PLUS_UNAVAILABLE)
+      }
+    })
+  }
 
   return (
     <section className="screen screen-settings">
@@ -55,14 +78,15 @@ export default function SettingsScreen({ currency }: SettingsScreenProps) {
       <div className="panel settings-panel plus-panel">
         <span className="panel-heading">{SETTINGS_PLUS_TITLE}</span>
         <p className="settings-body">{SETTINGS_PLUS_BODY}</p>
-        {plusActive ? (
+        {plusMessage.length > 0 ? <p className="settings-body plus-note">{plusMessage}</p> : null}
+        {unlockState.unlocked ? (
           <span className="plus-active">{SETTINGS_PLUS_ACTIVE}</span>
         ) : (
-          <button type="button" className="primary-button plus-button" onClick={() => setPlusActive(true)}>
+          <button type="button" className="primary-button plus-button" onClick={handleUnlock}>
             {SETTINGS_PLUS_BUTTON}
           </button>
         )}
-        <button type="button" className="ghost-button restore-button" onClick={() => setPlusActive(true)}>
+        <button type="button" className="ghost-button restore-button" onClick={handleRestore}>
           {SETTINGS_RESTORE_BUTTON}
         </button>
       </div>

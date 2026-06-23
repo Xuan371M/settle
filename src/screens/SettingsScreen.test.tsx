@@ -4,6 +4,8 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import SettingsScreen from './SettingsScreen'
 import { CURRENCY_KEY, useCurrency, type CurrencyState } from '../state/useCurrency'
+import { UNLOCK_KEY, useUnlock, type UnlockState } from '../state/useUnlock'
+import { setBillingFacade } from '../purchase/purchase'
 import type { Store } from '../state/store'
 
 function makeStore(): Store {
@@ -23,18 +25,23 @@ let container: HTMLDivElement
 let root: Root
 let store: Store
 let latest: CurrencyState | null
+let unlock: UnlockState | null
 
 function Harness() {
   const currency = useCurrency({ store })
+  const unlockState = useUnlock({ store })
   useEffect(() => {
     latest = currency
+    unlock = unlockState
   })
-  return <SettingsScreen currency={currency} />
+  return <SettingsScreen currency={currency} unlock={unlockState} />
 }
 
 beforeEach(() => {
+  setBillingFacade(null)
   store = makeStore()
   latest = null
+  unlock = null
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -45,6 +52,7 @@ afterEach(() => {
     root.unmount()
   })
   container.remove()
+  setBillingFacade(null)
 })
 
 function render() {
@@ -58,6 +66,15 @@ function click(node: Element | null) {
     throw new Error('node missing')
   }
   act(() => {
+    node.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+  })
+}
+
+async function clickAsync(node: Element | null) {
+  if (node === null) {
+    throw new Error('node missing')
+  }
+  await act(async () => {
     node.dispatchEvent(new MouseEvent('click', { bubbles: true }))
   })
 }
@@ -87,15 +104,39 @@ describe('SettingsScreen', () => {
     expect(store.getItem(CURRENCY_KEY)).toBe('EUR ')
   })
 
-  it('activates Settle Plus when the remove ads button is clicked', () => {
+  it('activates Settle Plus when the remove ads button is clicked', async () => {
     render()
-    click(container.querySelector('.plus-button'))
+    await clickAsync(container.querySelector('.plus-button'))
     expect(container.querySelector('.plus-active')).not.toBeNull()
     expect(container.querySelector('.plus-button')).toBeNull()
+    expect(unlock?.unlocked).toBe(true)
+    expect(store.getItem(UNLOCK_KEY)).toBe('true')
+  })
+
+  it('activates Settle Plus when restore succeeds', async () => {
+    render()
+    await clickAsync(container.querySelector('.restore-button'))
+    expect(container.querySelector('.plus-active')).not.toBeNull()
+    expect(unlock?.unlocked).toBe(true)
   })
 
   it('shows a restore button', () => {
     render()
     expect(container.querySelector('.restore-button')).not.toBeNull()
+  })
+
+  it('shows an unavailable note when the store rejects the purchase', async () => {
+    setBillingFacade({
+      initialize: async () => true,
+      order: async () => false,
+      owned: () => false,
+      restore: async () => undefined,
+    })
+    render()
+    await clickAsync(container.querySelector('.plus-button'))
+    expect(container.querySelector('.plus-note')?.textContent).toBe(
+      'The store is not available right now. Try again in a moment.',
+    )
+    expect(container.querySelector('.plus-active')).toBeNull()
   })
 })
