@@ -1,0 +1,49 @@
+workflows:
+  ios-simulator:
+    name: Settle iOS Simulator
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+      node: latest
+    scripts:
+      - name: Install dependencies
+        script: npm ci
+      - name: Build web app
+        script: npm run build
+      - name: Sync iOS
+        script: npx cap sync ios
+      - name: Build for simulator without signing
+        script: |
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+      - name: Package app
+        script: |
+          cd build/Build/Products/Debug-iphonesimulator && zip -r App-sim.zip App.app
+    artifacts:
+      - build/Build/Products/Debug-iphonesimulator/App-sim.zip
+      - /tmp/xcodebuild_logs/*.log
+  android:
+    name: Settle Android
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      node: latest
+      java: 21
+    scripts:
+      - name: Install dependencies
+        script: npm ci
+      - name: Build web app
+        script: npm run build
+      - name: Sync Android
+        script: npx cap sync android
+      - name: Build debug APK
+        script: cd android && ./gradlew assembleDebug
+    artifacts:
+      - android/app/build/outputs/**/*.apk
